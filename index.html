@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     
-    <!-- 👇 这三行就是防缓存代码，保证热更新立刻生效 👇 -->
+    <!-- 👇 防缓存代码，保证热更新立刻生效 👇 -->
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
@@ -21,6 +21,7 @@
         /* ================= 页面 1：作品展示 ================= */
         .top-header { background: #fff; position: sticky; top: 0; z-index: 10; padding: 40px 15px 10px; display: flex; gap: 15px; align-items: center; border-bottom: 1px solid #eee;}
         .search-box { flex: 1; background: #f5f6f8; border-radius: 20px; padding: 8px 15px; display: flex; align-items: center; color: #999; font-size: 14px;}
+        .search-box input { border: none; background: transparent; outline: none; width: 100%; margin-left: 5px; color: #333; font-size: 14px;}
         .category-btn { display: flex; flex-direction: column; align-items: center; font-size: 12px; color: #333; font-weight: bold; cursor: pointer; }
         .category-btn i { font-size: 18px; font-style: normal; margin-bottom: 2px;}
 
@@ -70,7 +71,6 @@
 
         /* ================= 页面 3：创作中心 ================= */
         .create-header { display: flex; justify-content: space-between; align-items: center; padding: 45px 20px 15px; font-size: 18px; font-weight: bold; background: #fff;}
-        .guide-btn { font-size: 13px; color: #5c9dff; background: rgba(92,157,255,0.1); padding: 5px 10px; border-radius: 15px; font-weight: normal;}
         .form-container { padding: 15px; background: #fff;}
         .form-group { margin-bottom: 15px; }
         .form-group label { display: block; font-size: 14px; color: #333; font-weight: bold; margin-bottom: 8px; }
@@ -92,10 +92,6 @@
         .setting-item { background: #fff; padding: 15px; border-radius: 12px; margin-bottom: 15px; box-shadow: 0 2px 8px rgba(0,0,0,0.03);}
         .setting-item label { display: flex; justify-content: space-between; font-size: 14px; color: #333; font-weight: bold; margin-bottom: 5px; }
         .setting-item input[type="text"], .setting-item input[type="password"] { width: 100%; background: #f5f6f8; border: 1px solid #eee; color: #333; padding: 10px; border-radius: 8px; outline: none; }
-        .slider-group { display: flex; align-items: center; gap: 10px; }
-        input[type=range] { flex: 1; -webkit-appearance: none; background: transparent; }
-        input[type=range]::-webkit-slider-runnable-track { height: 6px; background: #eee; border-radius: 3px; }
-        input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; height: 18px; width: 18px; border-radius: 50%; background: #d33; margin-top: -6px; }
         .save-btn-blue { width: 100%; padding: 15px; background: #333; color: #fff; border: none; border-radius: 12px; font-size: 16px; font-weight: bold; }
 
         /* ================= 页面 5：游玩/聊天页 ================= */
@@ -115,6 +111,9 @@
         .chat-input-area input { flex: 1; padding: 12px 15px; border-radius: 20px; border: none; background: #f5f6f8; color: #333; outline: none; }
         .chat-input-area button { padding: 0 20px; border-radius: 20px; border: none; background: #d33; color: #fff; font-weight: bold; }
 
+        /* ================= 页面 6：记录页面 ================= */
+        .history-item { background: #fff; padding: 15px; border-radius: 10px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+
         /* ================= 底部悬浮导航栏 ================= */
         .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; height: 65px; background: #fff; display: flex; justify-content: space-around; align-items: center; z-index: 1000; border-top: 1px solid #eee; }
         .nav-item { display: flex; flex-direction: column; align-items: center; font-size: 10px; color: #999; gap: 4px; }
@@ -128,14 +127,17 @@
     <!-- 页面 1：作品展示 -->
     <div id="page-works" class="page active">
         <div class="top-header">
-            <div class="search-box"><span>🔍</span> 搜索作品或作者</div>
+            <div class="search-box">
+                <span>🔍</span> 
+                <input type="text" id="search-input" placeholder="搜索作品或标签" oninput="handleSearch()">
+            </div>
             <div class="category-btn" onclick="switchPage('page-category', null)">
                 <i>❖</i>分类
             </div>
         </div>
 
         <div class="works-container">
-            <div class="recommend-header">
+            <div class="recommend-header" id="recommend-header">
                 <div class="section-title">
                     推荐 <span class="refresh-icon" onclick="generateRandomTags()">↻ 换一批</span>
                 </div>
@@ -229,9 +231,9 @@
             </div>
         </div>
         <div class="settings-container">
-            <div class="setting-item"><label>API 地址</label><input type="text" id="input-api-url"></div>
-            <div class="setting-item"><label>API 密钥</label><input type="password" id="input-api-key"></div>
-            <div class="setting-item"><label>模型名称</label><input type="text" id="input-model-id"></div>
+            <div class="setting-item"><label>API 地址</label><input type="text" id="input-api-url" placeholder="https://api.deepseek.com/v1/chat/completions"></div>
+            <div class="setting-item"><label>API 密钥</label><input type="password" id="input-api-key" placeholder="sk-..."></div>
+            <div class="setting-item"><label>模型名称</label><input type="text" id="input-model-id" placeholder="deepseek-chat"></div>
             <button class="save-btn-blue" onclick="saveSettings()">保存设置</button>
         </div>
     </div>
@@ -247,7 +249,7 @@
             </div>
         </div>
         <div class="dropdown-menu" id="chat-dropdown">
-            <div onclick="newChat()">新开对话</div>
+            <div onclick="newChat()">新开对话(清空记录)</div>
             <div onclick="switchPage('page-profile', document.querySelectorAll('.nav-item')[4])">模型配置</div>
         </div>
 
@@ -259,6 +261,16 @@
         <div class="chat-input-area" style="bottom: 65px;">
             <input type="text" id="chat-input" placeholder="开始你的旅程吧...">
             <button onclick="sendChatMessage()">发送</button>
+        </div>
+    </div>
+
+    <!-- 页面 6：记录页 -->
+    <div id="page-history" class="page">
+        <div class="top-header" style="justify-content: center; padding-bottom: 15px;">
+            <div style="font-size: 18px; font-weight: bold;">最近游玩</div>
+        </div>
+        <div id="history-list" style="padding: 15px;">
+            <!-- 动态生成 -->
         </div>
     </div>
 
@@ -283,7 +295,6 @@
     const boyTagsList = ['玄幻', '仙侠', '都市异能', '系统流', '无敌流', '历史脑洞', '赛博朋克', '热血', '升级流', '诸天万界', '克苏鲁', '剑道独尊', '奇幻仙侠', '第四天灾'];
     const girlTagsList = ['甜宠', '霸总', '穿越', '重生', '宫斗', '娱乐圈', '悬疑言情', '虐恋情深', '破镜重圆', '团宠', '白月光', '女强'];
 
-    // 分类页数据结构
     const categoryData = {
         boy: {
             hot: ['都市', '历史', '衍生', '玄幻', '悬疑', '游戏体育', '科幻末世', '种田', '同人', '灾难', '奇幻仙侠', '断层'],
@@ -299,29 +310,27 @@
         }
     };
 
-    let currentGender = 'boy'; // 默认男生
-    let currentSidebarTab = 'hot'; // 默认热门标签
-    let activeFilters = []; // 筛选条件
+    let currentGender = 'boy'; 
+    let currentSidebarTab = 'hot'; 
+    let activeFilters = []; 
+    let currentWork = null; 
+    let chatHistory = [];   
 
     // ================= 页面交互逻辑 =================
-    
     function switchPage(pageId, navElement) {
         document.querySelectorAll('.page').forEach(page => page.classList.remove('active'));
         const targetPage = document.getElementById(pageId);
         if (targetPage) targetPage.classList.add('active');
         
         if(pageId === 'page-works') { generateRandomTags(); }
+        if(pageId === 'page-history') { renderHistory(); }
+        if(pageId === 'page-category') { renderCategoryTags(); }
 
         document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
         if (navElement && navElement.classList.contains('nav-item')) navElement.classList.add('active');
 
         const centerBtn = document.getElementById('nav-center-btn');
         if (pageId === 'page-create') { centerBtn.innerText = '×'; } else { centerBtn.innerText = '+'; }
-
-        // 进入分类页时渲染数据
-        if(pageId === 'page-category') { 
-            renderCategoryTags(); 
-        }
     }
 
     function toggleCreatePage() {
@@ -333,28 +342,42 @@
         }
     }
 
+    // ================= 搜索功能 =================
+    function handleSearch() {
+        const val = document.getElementById('search-input').value.trim();
+        const header = document.getElementById('recommend-header');
+        
+        if(!val) {
+            header.style.display = 'flex';
+            renderWorksList(getAllWorks()); // 显示全部
+            return;
+        }
+        
+        header.style.display = 'none'; // 搜索时隐藏标签栏
+        const allWorks = getAllWorks();
+        const filtered = allWorks.filter(w => w.title.includes(val) || w.tags.some(t=>t.includes(val)));
+        renderWorksList(filtered);
+    }
+
     // ================= 分类页面逻辑 =================
     function switchCatTab(gender, element) {
         currentGender = gender;
         document.querySelectorAll('.cat-tabs span').forEach(el => el.classList.remove('active'));
         element.classList.add('active');
-        renderCategoryTags(); // 重新渲染
+        renderCategoryTags();
     }
 
     function switchSidebar(tabType, element) {
         currentSidebarTab = tabType;
-        // 切换高亮
         document.querySelectorAll('.sidebar-item').forEach(el => el.classList.remove('active'));
         element.classList.add('active');
-        renderCategoryTags(); // 重新渲染
+        renderCategoryTags();
     }
 
     function renderCategoryTags() {
         const area = document.getElementById('cat-tags-area');
         const data = categoryData[currentGender];
         let html = '';
-
-        // 根据当前点击的左侧菜单，只渲染对应的数据
         if (currentSidebarTab === 'hot') {
             html = `<div class="tag-group-title">热门标签</div><div class="tag-cloud">`;
             data.hot.forEach(tag => { html += `<div class="tag-item">${tag}</div>`; });
@@ -372,7 +395,6 @@
             data.plot.forEach(tag => { html += `<div class="tag-item">${tag}</div>`; });
             html += `</div>`;
         }
-
         area.innerHTML = html;
     }
 
@@ -416,8 +438,6 @@
     }
 
     function renderWorks(filters = []) {
-        const list = document.getElementById('works-list');
-        const tip = document.getElementById('filter-tip');
         let allWorks = getAllWorks();
         let filteredWorks = allWorks;
 
@@ -425,18 +445,26 @@
             filteredWorks = allWorks.filter(work => work.tags.some(tag => filters.includes(tag)));
             if (filteredWorks.length === 0) {
                 filteredWorks = allWorks; 
+                const tip = document.getElementById('filter-tip');
                 tip.innerText = '暂无该标签作品，为您推荐全部';
-                tip.classList.add('active');
-                setTimeout(() => tip.classList.remove('active'), 2500);
-            } else {
-                tip.innerText = `正在展示与 [${filters.join(', ')}] 相关的作品`;
                 tip.classList.add('active');
                 setTimeout(() => tip.classList.remove('active'), 2500);
             }
         }
-        
+        renderWorksList(filteredWorks);
+    }
+
+    // 提取出来的渲染列表函数，供搜索复用
+    function renderWorksList(worksToRender) {
+        const list = document.getElementById('works-list');
         list.innerHTML = ''; 
-        filteredWorks.forEach(work => {
+        
+        if(worksToRender.length === 0) {
+            list.innerHTML = `<div style="color:#999; grid-column:span 2; text-align:center; margin-top:50px;">没有找到相关作品</div>`;
+            return;
+        }
+
+        worksToRender.forEach(work => {
             const card = document.createElement('div');
             card.className = 'work-card';
             card.onclick = () => startGame(work.id);
@@ -453,6 +481,30 @@
                 </div>
             `;
             list.appendChild(card);
+        });
+    }
+
+    // ================= 记录页逻辑 =================
+    function renderHistory() {
+        const list = document.getElementById('history-list');
+        let records = JSON.parse(localStorage.getItem('xx_records')) || [];
+        
+        if(records.length === 0) {
+            list.innerHTML = `<div style="text-align:center; color:#999; margin-top:50px;">还没有游玩过任何剧本哦~</div>`;
+            return;
+        }
+        
+        records.sort((a,b) => b.time - a.time); // 按时间倒序
+        list.innerHTML = '';
+        records.forEach(r => {
+            const div = document.createElement('div');
+            div.className = 'history-item';
+            div.onclick = () => startGame(r.id);
+            div.innerHTML = `
+                <div style="font-size: 15px; font-weight: bold; color: #333;">${r.title}</div>
+                <div style="font-size: 12px; color: #999;">${new Date(r.time).toLocaleDateString()}</div>
+            `;
+            list.appendChild(div);
         });
     }
 
@@ -497,26 +549,52 @@
         switchPage('page-works', document.querySelectorAll('.nav-item')[0]);
     }
 
-    let currentWork = null; 
-    let chatHistory = [];   
-
     function startGame(workId) {
         let works = getAllWorks();
         currentWork = works.find(w => w.id === workId);
         if (!currentWork) return;
 
         document.getElementById('chat-title-header').innerText = currentWork.title;
-        chatHistory = [];
         document.getElementById('custom-display-area').innerHTML = currentWork.html || `<div style="text-align:center; padding:20px; color:#666;">无自定义详情</div>`;
-        document.getElementById('message-list').innerHTML = '';
-        addMsgToScreen(currentWork.opening, 'ai');
+        
+        const msgList = document.getElementById('message-list');
+        msgList.innerHTML = '';
+
+        // 读取历史记录
+        let savedHistory = JSON.parse(localStorage.getItem('chat_history_' + workId));
+        if (savedHistory && savedHistory.length > 0) {
+            chatHistory = savedHistory;
+            chatHistory.forEach(msg => {
+                addMsgToScreen(msg.content, msg.role === 'user' ? 'user' : 'ai');
+            });
+        } else {
+            chatHistory = [];
+            // 只有第一次进才显示开场白
+            addMsgToScreen(currentWork.opening, 'ai');
+            chatHistory.push({ role: "assistant", content: currentWork.opening });
+            localStorage.setItem('chat_history_' + workId, JSON.stringify(chatHistory));
+        }
+        
+        // 保存游玩记录到“记录”页
+        let playRecords = JSON.parse(localStorage.getItem('xx_records')) || [];
+        let exist = playRecords.find(r => r.id === workId);
+        if (!exist) {
+            playRecords.push({ id: workId, title: currentWork.title, time: Date.now() });
+            localStorage.setItem('xx_records', JSON.stringify(playRecords));
+        }
+
         switchPage('page-chat', document.querySelectorAll('.nav-item')[1]);
     }
 
     function toggleMenu() { document.getElementById('chat-dropdown').classList.toggle('active'); }
+    
+    // 重新开始对话
     function newChat() {
         document.getElementById('chat-dropdown').classList.remove('active');
-        if(currentWork && confirm("重新开始？记录将丢失。")) { startGame(currentWork.id); }
+        if(currentWork && confirm("重新开始？当前对话记录将被清空。")) { 
+            localStorage.removeItem('chat_history_' + currentWork.id);
+            startGame(currentWork.id); 
+        }
     }
 
     function saveSettings() {
@@ -540,6 +618,7 @@
         addMsgToScreen(text, 'user');
         inputEl.value = ''; 
         chatHistory.push({ role: "user", content: text });
+        localStorage.setItem('chat_history_' + currentWork.id, JSON.stringify(chatHistory)); // 保存用户输入
 
         const loadingId = 'loading-' + Date.now();
         addMsgToScreen('正在推演天机...', 'ai', loadingId);
@@ -552,7 +631,7 @@
                     model: modelId,
                     messages: [
                         { role: "system", content: currentWork.prompt },
-                        ...chatHistory.slice(-6)
+                        ...chatHistory.slice(-6) // 只带最近6条记录
                     ]
                 })
             });
@@ -562,19 +641,24 @@
 
             const aiReply = data.choices[0].message.content;
             document.getElementById(loadingId).remove();
+            
             addMsgToScreen(aiReply, 'ai');
             chatHistory.push({ role: "assistant", content: aiReply });
+            localStorage.setItem('chat_history_' + currentWork.id, JSON.stringify(chatHistory)); // 保存AI回复
+
         } catch (error) {
             document.getElementById(loadingId).innerText = '网络错误或超时。';
         }
     }
 
+    // 支持换行渲染
     function addMsgToScreen(text, type, id = '') {
         const list = document.getElementById('message-list');
         const msgDiv = document.createElement('div');
         msgDiv.className = type === 'user' ? 'msg-user' : 'msg-ai';
         if (id) msgDiv.id = id;
-        msgDiv.innerText = text;
+        // 将 \n 替换为 <br> 实现换行
+        msgDiv.innerHTML = text.replace(/\n/g, '<br>'); 
         list.appendChild(msgDiv);
         
         const chatPage = document.getElementById('page-chat');
@@ -582,4 +666,4 @@
     }
 </script>
 </body>
-</html>
+    </html>
