@@ -18,6 +18,24 @@
         .page.active { display: block; }
         ::-webkit-scrollbar { display: none; }
 
+        /* ================= 全局 Toast 提示框 ================= */
+        #custom-toast {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.8);
+            color: #fff;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 14px;
+            z-index: 10000;
+            pointer-events: none;
+            display: none;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
         /* ================= 页面 1：作品展示 ================= */
         .top-header { background: #fff; position: sticky; top: 0; z-index: 10; padding: 40px 15px 10px; display: flex; gap: 15px; align-items: center; border-bottom: 1px solid #eee;}
         .search-box { flex: 1; background: #f5f6f8; border-radius: 20px; padding: 8px 15px; display: flex; align-items: center; color: #999; font-size: 14px;}
@@ -186,6 +204,9 @@
     </style>
 </head>
 <body>
+
+    <!-- 全局 Toast -->
+    <div id="custom-toast"></div>
 
     <!-- 页面 1：作品展示 -->
     <div id="page-works" class="page active">
@@ -415,6 +436,21 @@
     let isManageMode = false;
     let selectedRecordIds = [];
 
+    // ================= 全局 Toast 提示 =================
+    function showToast(msg) {
+        const toast = document.getElementById('custom-toast');
+        toast.innerText = msg;
+        toast.style.display = 'block';
+        // 强制重绘
+        void toast.offsetWidth; 
+        toast.style.opacity = '1';
+        
+        setTimeout(() => {
+            toast.style.opacity = '0';
+            setTimeout(() => { toast.style.display = 'none'; }, 300);
+        }, 2000);
+    }
+
     // ================= 安全代码过滤机制 =================
     function sanitizeHTML(html) {
         if (!html) return '';
@@ -425,7 +461,7 @@
             // 允许的标签白名单
             const allowedTags = ['H1','H2','H3','H4','H5','H6','P','BR','DIV','SPAN','UL','OL','LI','B','I','EM','STRONG','U','SUB','SUP','BLOCKQUOTE','HR','TABLE','TR','TD','TH','DD','FIGURE','IMG','SECTION'];
             
-            // 允许的 CSS 属性白名单（过滤掉容易导致崩溃的 flex, position, z-index, transform 等）
+            // 允许的 CSS 属性白名单
             const allowedStyles = [
                 'color', 'font-size', 'font-weight', 'font-style', 'font-family', 'text-align', 'text-decoration', 'line-height', 
                 'margin', 'margin-top', 'margin-bottom', 'margin-left', 'margin-right', 
@@ -440,12 +476,10 @@
                 const el = elements[i];
                 const tagName = el.tagName.toUpperCase();
                 
-                // 1. 处理危险/不支持标签
                 if (!allowedTags.includes(tagName)) {
                     if (['SCRIPT', 'STYLE', 'LINK', 'META', 'IFRAME', 'OBJECT', 'EMBED'].includes(tagName)) {
-                        el.remove(); // 直接销毁危险标签
+                        el.remove(); 
                     } else {
-                        // 未知标签降级为 span 保留文本内容
                         const newEl = doc.createElement('span');
                         while (el.firstChild) newEl.appendChild(el.firstChild);
                         el.parentNode.replaceChild(newEl, el);
@@ -453,17 +487,12 @@
                     continue;
                 }
 
-                // 2. 清理属性
                 const attrs = Array.from(el.attributes);
                 for (let attr of attrs) {
                     const attrName = attr.name.toLowerCase();
-                    
-                    // 过滤事件绑定和不安全属性
                     if (attrName.startsWith('on') || attrName === 'href' || attrName === 'target') {
                         el.removeAttribute(attr.name);
-                    } 
-                    // 过滤 style
-                    else if (attrName === 'style') {
+                    } else if (attrName === 'style') {
                         const styleStr = el.getAttribute('style');
                         const newStyle = styleStr.split(';').map(s => s.trim()).filter(s => {
                             if (!s) return false;
@@ -485,7 +514,6 @@
 
     // ================= 页面交互逻辑 =================
     function switchPage(pageId, navElement) {
-        // 离开历史记录页时，如果处于管理模式，自动退出
         if (document.getElementById('page-history').classList.contains('active') && pageId !== 'page-history' && isManageMode) {
             isManageMode = false;
             selectedRecordIds = [];
@@ -691,7 +719,6 @@
 
             const isSelected = selectedRecordIds.includes(r.id);
             
-            // 卡片点击事件
             card.onclick = () => {
                 if (isManageMode) {
                     const idx = selectedRecordIds.indexOf(r.id);
@@ -704,13 +731,11 @@
                 }
             };
 
-            // 选中状态的半透明蒙层
             let overlay = '';
             if (isManageMode && isSelected) {
                 overlay = `<div style="position:absolute; inset:0; background:rgba(0,0,0,0.25); z-index:5; border-radius:10px; pointer-events:none;"></div>`;
             }
 
-            // 右上角选择框
             let checkboxHtml = '';
             if (isManageMode) {
                 checkboxHtml = `<div class="card-checkbox ${isSelected ? 'selected' : ''}">${isSelected ? '✓' : ''}</div>`;
@@ -767,25 +792,26 @@
     function toggleSelectAll() {
         let records = getValidRecords();
         if (selectedRecordIds.length === records.length && records.length > 0) {
-            selectedRecordIds = []; // 取消全选
+            selectedRecordIds = [];
         } else {
-            selectedRecordIds = records.map(r => r.id); // 全选
+            selectedRecordIds = records.map(r => r.id);
         }
         renderHistory();
     }
 
     function deleteSelectedRecords() {
         if (selectedRecordIds.length === 0) {
-            alert('请先选择要删除的记录');
+            showToast('请先选择要删除的记录');
             return;
         }
-        if (!confirm(`确定要删除这 ${selectedRecordIds.length} 条记录吗？`)) return;
 
+        // 直接执行删除，不使用原生 confirm
         let records = JSON.parse(localStorage.getItem('xx_records')) || [];
         records = records.filter(r => !selectedRecordIds.includes(r.id));
         localStorage.setItem('xx_records', JSON.stringify(records));
 
-        toggleManageMode(); // 自动退出管理模式并刷新
+        toggleManageMode(); // 退出管理模式并刷新
+        showToast('记录已删除');
     }
 
     // ================= 我的发布管理逻辑 =================
@@ -815,25 +841,38 @@
         works.forEach(w => {
             const item = document.createElement('div');
             item.style.cssText = "display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px dashed #ddd;";
-            item.innerHTML = `
-                <div style="font-size:13px; font-weight:bold; color:#333; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${w.title}</div>
-                <div onclick="deleteWork(${w.id})" style="color:#d33; font-size:12px; padding:5px 10px; background:#ffeaea; border-radius:5px; cursor:pointer;">删除</div>
-            `;
+            
+            const titleDiv = document.createElement('div');
+            titleDiv.style.cssText = "font-size:13px; font-weight:bold; color:#333; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;";
+            titleDiv.innerText = w.title;
+            
+            const delBtn = document.createElement('div');
+            delBtn.style.cssText = "color:#d33; font-size:12px; padding:5px 10px; background:#ffeaea; border-radius:5px; cursor:pointer;";
+            delBtn.innerText = '删除';
+            // 绑定事件防止由于 id 或字符串导致的内联 onclick 失效
+            delBtn.onclick = (e) => {
+                e.stopPropagation(); // 防止冒泡
+                deleteWork(w.id);
+            };
+            
+            item.appendChild(titleDiv);
+            item.appendChild(delBtn);
             listDiv.appendChild(item);
         });
     }
 
     function deleteWork(id) {
-        if (!confirm('确定要彻底删除该作品吗？删除后将无法恢复。')) return;
+        // 移除 confirm 防止被 WebView 拦截
         let works = JSON.parse(localStorage.getItem('xx_works')) || [];
         works = works.filter(w => w.id !== id);
         localStorage.setItem('xx_works', JSON.stringify(works));
         renderMyWorks(); 
         
-        // 同步清理该作品的游玩记录
         let records = JSON.parse(localStorage.getItem('xx_records')) || [];
         records = records.filter(r => r.id !== id);
         localStorage.setItem('xx_records', JSON.stringify(records));
+
+        showToast('作品已彻底删除');
     }
 
     // ================= 系统初始化与聊天逻辑 =================
@@ -866,15 +905,20 @@
         const prompt = document.getElementById('create-prompt').value.trim();
         const opening = document.getElementById('create-opening').value.trim() || '故事开始了...';
 
-        if (!title || !prompt) { alert("名称和 AI 设定不能为空！"); return; }
+        if (!title || !prompt) { 
+            showToast('名称和 AI 设定不能为空！'); 
+            return; 
+        }
         const tagsArray = tagsRaw ? tagsRaw.split(',').map(t => t.trim()) : ['自定义'];
 
         let works = JSON.parse(localStorage.getItem('xx_works')) || [];
         works.push({ id: Date.now(), title: title, gender: gender, tags: tagsArray, bg: bg, html: htmlCode, prompt: prompt, opening: opening });
         localStorage.setItem('xx_works', JSON.stringify(works));
 
-        alert("发布成功！");
-        switchPage('page-works', document.querySelectorAll('.nav-item')[0]);
+        showToast('发布成功！');
+        setTimeout(() => {
+            switchPage('page-works', document.querySelectorAll('.nav-item')[0]);
+        }, 500);
     }
 
     function startGame(workId) {
@@ -884,7 +928,6 @@
 
         document.getElementById('chat-title-header').innerText = currentWork.title;
         
-        // 核心防崩溃：调用净化函数渲染
         const safeHTML = sanitizeHTML(currentWork.html);
         document.getElementById('custom-display-area').innerHTML = safeHTML || `<div style="text-align:center; padding:20px; color:#666;">无自定义详情</div>`;
         
@@ -918,9 +961,10 @@
     
     function newChat() {
         document.getElementById('chat-dropdown').classList.remove('active');
-        if(currentWork && confirm("重新开始？当前对话记录将被清空。")) { 
+        if(currentWork) { 
             localStorage.removeItem('chat_history_' + currentWork.id);
             startGame(currentWork.id); 
+            showToast('已重新开始对话');
         }
     }
 
@@ -928,15 +972,15 @@
         localStorage.setItem('xx_api_url', document.getElementById('input-api-url').value.trim());
         localStorage.setItem('xx_api_key', document.getElementById('input-api-key').value.trim());
         localStorage.setItem('xx_model_id', document.getElementById('input-model-id').value.trim());
-        alert("设置保存成功！");
+        showToast('设置保存成功！');
     }
 
     async function sendChatMessage() {
-        if (!currentWork) { alert("请先去【首页】点开一个剧本！"); return; }
+        if (!currentWork) { showToast("请先去【首页】点开一个剧本！"); return; }
         const apiUrl = localStorage.getItem('xx_api_url');
         const apiKey = localStorage.getItem('xx_api_key');
         const modelId = localStorage.getItem('xx_model_id');
-        if (!apiUrl || !apiKey || !modelId) { alert("请先前往【我的】配置 API！"); return; }
+        if (!apiUrl || !apiKey || !modelId) { showToast("请先前往【我的】配置 API！"); return; }
 
         const inputEl = document.getElementById('chat-input');
         const text = inputEl.value.trim();
